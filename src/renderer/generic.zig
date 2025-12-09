@@ -741,6 +741,7 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
                     .current_cursor_color = @splat(0),
                     .previous_cursor_color = @splat(0),
                     .cursor_change_time = 0,
+                    .time_of_day = 0,
                 },
                 .bg_image_buffer = undefined,
 
@@ -2257,10 +2258,16 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
 
             // Calculate time of day in seconds (0-86400)
             // This allows shaders to create time-based effects synchronized to wall-clock time
-            const epoch_seconds: u64 = now.timestamp().tv_sec;
-            const seconds_per_day: u64 = 86400;
-            const seconds_since_midnight: u64 = epoch_seconds % seconds_per_day;
-            self.custom_shader_uniforms.time_of_day = @floatFromInt(seconds_since_midnight);
+            // Use local time, not UTC
+            const c = @cImport({
+                @cInclude("time.h");
+            });
+            const unix_seconds = std.time.timestamp();
+            var unix_seconds_c: c.time_t = @intCast(unix_seconds);
+            const local_time_ptr = c.localtime(&unix_seconds_c);
+            const local_time = local_time_ptr.*;
+            const seconds_since_midnight: f32 = @floatFromInt(local_time.tm_hour * 3600 + local_time.tm_min * 60 + local_time.tm_sec);
+            self.custom_shader_uniforms.time_of_day = seconds_since_midnight;
 
             const screen = self.size.screen;
             const padding = self.size.padding;
