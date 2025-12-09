@@ -2255,6 +2255,13 @@ pub fn Renderer(comptime GraphicsAPI: type) type {
 
             self.custom_shader_uniforms.frame += 1;
 
+            // Calculate time of day in seconds (0-86400)
+            // This allows shaders to create time-based effects synchronized to wall-clock time
+            const epoch_seconds: u64 = now.timestamp().tv_sec;
+            const seconds_per_day: u64 = 86400;
+            const seconds_since_midnight: u64 = epoch_seconds % seconds_per_day;
+            self.custom_shader_uniforms.time_of_day = @floatFromInt(seconds_since_midnight);
+
             const screen = self.size.screen;
             const padding = self.size.padding;
             const cell = self.size.cell;
